@@ -37,6 +37,11 @@ const menuItems = [
     path: '/execucao-orcamentaria',
   },
   {
+    label: 'Gerador de NC – XML',
+    icon: FileSignature,
+    path: '/gerador-nc',
+  },
+  {
     label: 'Notas Fiscais',
     icon: ReceiptText,
     path: '/notas-fiscais',

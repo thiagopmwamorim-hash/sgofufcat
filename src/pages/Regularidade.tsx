@@ -1,3 +1,4 @@
+import { supabase } from '../lib/supabase';
 import { useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -114,7 +115,9 @@ export default function Regularidade() {
     if(!isValidCNPJ(id))return;
     setTcuLoading(true);setError('');
     try{
-      const response=await fetch('https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/'+id+'?seEmitirPDF=true');
+      const {data:{session}}=await supabase.auth.getSession();
+      if(!session)throw Error('Sessão expirada. Entre novamente.');
+      const response=await fetch('/api/tcu?cnpj='+id,{headers:{Authorization:'Bearer '+session.access_token}});
       if(!response.ok)throw Error('TCU indisponível: '+response.status);
       const data=await response.json();
       if(typeof data.certidaoPDF!=='string')throw Error('O TCU não retornou a certidão.');

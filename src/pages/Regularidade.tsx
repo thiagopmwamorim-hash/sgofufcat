@@ -108,6 +108,11 @@ export default function Regularidade() {
   const [searchedCnpj, setSearchedCnpj] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [processo,setProcesso]=useState('');
+  const [cpfs,setCpfs]=useState<string[]>(['']);
+  const [conferidos,setConferidos]=useState<Record<string,boolean>>({});
+  const documentos=['SICAF – Situação do fornecedor','SICAF – Ocorrências ativas','SICAF – Impeditivas','SICAF – Impeditivas indiretas','SICAF – Nível V','CADIN – Consulta contratante','TCU – Consolidada','Ebserh – Partes relacionadas PJ',...cpfs.map((_,i)=>`Ebserh – Partes relacionadas PF ${i+1}`)];
+  const copiarCampo=async(v:string)=>{try{await navigator.clipboard.writeText(v);}catch{setError('Não foi possível copiar.');}};
 
   const valid = useMemo(() => isValidCNPJ(cnpj), [cnpj]);
 
@@ -120,6 +125,7 @@ export default function Regularidade() {
 
     setError('');
     setCopied(false);
+    setConferidos({});
     setSearchedCnpj(formatCNPJ(cnpj));
   }
 
@@ -265,6 +271,19 @@ export default function Regularidade() {
             </div>
           </section>
 
+          <section className="rounded-2xl border bg-white p-5 space-y-4">
+            <h2 className="text-lg font-semibold">Dossiê de regularidade</h2>
+            <label className="block text-sm">Processo SEI</label>
+            <div className="flex gap-2"><input className="flex-1 rounded border p-2" value={processo} onChange={e=>{setProcesso(e.target.value);setConferidos({});}} placeholder="00000.000000/0000-00"/><button className="rounded border px-3" onClick={()=>void copiarCampo(processo)}>Copiar</button></div>
+            <label className="block text-sm">CPFs para partes relacionadas (somente nesta sessão)</label>
+            {cpfs.map((cpf,i)=><div key={i} className="flex gap-2"><input aria-label={'CPF '+(i+1)} className="flex-1 rounded border p-2" value={cpf} onChange={e=>{setCpfs(old=>old.map((v,j)=>j===i?e.target.value.replace(/\D/g,'').slice(0,11):v));setConferidos({});}}/><button className="rounded border px-3" onClick={()=>void copiarCampo(cpf)}>Copiar</button><button className="rounded border px-3" onClick={()=>{setCpfs(old=>old.filter((_,j)=>i!==j));setConferidos({});}}>Remover</button></div>)}
+            <button className="rounded border px-3 py-2" onClick={()=>setCpfs(old=>[...old,''])}>Adicionar CPF</button>
+            <a className="block text-blue-700 underline" href={'https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/'+onlyNumbers(searchedCnpj)+'?seEmitirPDF=true'} target="_blank" rel="noopener noreferrer">Consultar TCU pela API oficial (resposta original)</a>
+            <a className="block text-blue-700 underline" href="https://certidoes-apf.apps.tcu.gov.br/" target="_blank" rel="noopener noreferrer">Abrir portal TCU</a>
+            <h3 className="font-semibold">Documentos conferidos: {documentos.filter(d=>conferidos[d]).length}/{documentos.length}</h3>
+            {documentos.map(d=><label key={d} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!conferidos[d]} onChange={e=>setConferidos(old=>({...old,[d]:e.target.checked}))}/>{d}</label>)}
+            <p className="text-xs text-slate-500">Marque somente após emitir e conferir o documento oficial. O checklist não certifica regularidade.</p>
+          </section>
           <section>
             <div className="mb-4">
               <h2 className="text-lg font-semibold text-slate-900">

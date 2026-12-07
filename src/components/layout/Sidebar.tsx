@@ -42,6 +42,11 @@ const menuItems = [
     path: '/gerador-nc',
   },
   {
+    label: 'Gerador de Despacho – CDO',
+    icon: FileText,
+    path: '/gerador-despacho',
+  },
+  {
     label: 'Notas Fiscais',
     icon: ReceiptText,
     path: '/notas-fiscais',

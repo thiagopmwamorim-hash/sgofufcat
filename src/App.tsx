@@ -37,6 +37,7 @@ import ProcedimentoOperacional from './pages/ProcedimentoOperacional';
 import DisponibilidadeOrcamentaria from './pages/DisponibilidadeOrcamentaria';
 import InserirComprovantePagamento from './pages/InserirComprovantePagamento';
 import Usuarios from './pages/Usuarios';
+import GeradorDespacho from './pages/GeradorDespacho';
 import GeradorNC from './pages/GeradorNC';
 import ExecucaoOrcamentaria from './pages/ExecucaoOrcamentaria';
 import ImportarExecucaoOrcamentaria from './pages/ImportarExecucaoOrcamentaria';
@@ -209,6 +210,7 @@ export default function App() {
                   />
 
                   {/* Execução Orçamentária / BI */}
+                  <Route path="/gerador-despacho" element={<GeradorDespacho perfil={perfil} />} />
                   <Route path="/gerador-nc" element={<GeradorNC />} />
                   <Route
                   path="/execucao-orcamentaria"

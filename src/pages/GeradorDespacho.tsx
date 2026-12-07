@@ -6,7 +6,7 @@ import {valorPorExtenso} from '../lib/extensoCDO';
 import {gerarDespachoHTML,copiarDespachoHTML,baixarDespachoHTML} from '../lib/despachoHTML';
 export default function GeradorDespacho({perfil}:{perfil:UsuarioPerfil}){
  const [rows,setRows]=useState<LinhaCDO[]>([]),[id,setId]=useState(''),[busca,setBusca]=useState(''),[cargo,setCargo]=useState(''),[msg,setMsg]=useState(''),[arquivo,setArquivo]=useState(''),[busy,setBusy]=useState(false);
- const nomes=['RAMON GABRIEL RODRIGUES MARÇAL','POLLIANNA BARROS MARQUES','ANDRÉ BARBOSA DE AMORIM','THIAGO BATISTA AMORIM'];
+ const nomes=['ANDRÉ BARBOSA DE AMORIM','POLLIANNA BARROS MARQUES','RAMON GABRIEL RODRIGUES MARÇAL','THIAGO BATISTA AMORIM'];
  const [responsavel,setResponsavel]=useState(()=>nomes.find(n=>n===perfil.nome.trim().toUpperCase())||'');
  const a=assinaturaCDO(responsavel);
  const ids=[...new Set(rows.map(r=>r.id))].filter(x=>x.toLowerCase().includes(busca.toLowerCase()));

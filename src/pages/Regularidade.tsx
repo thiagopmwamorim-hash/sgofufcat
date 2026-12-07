@@ -108,6 +108,23 @@ export default function Regularidade() {
   const [searchedCnpj, setSearchedCnpj] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [tcuLoading,setTcuLoading]=useState(false);
+  async function baixarTCU(){
+    const id=onlyNumbers(searchedCnpj);
+    if(!isValidCNPJ(id))return;
+    setTcuLoading(true);setError('');
+    try{
+      const response=await fetch('https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/'+id+'?seEmitirPDF=true');
+      if(!response.ok)throw Error('TCU indisponível: '+response.status);
+      const data=await response.json();
+      if(typeof data.certidaoPDF!=='string')throw Error('O TCU não retornou a certidão.');
+      const raw=atob(data.certidaoPDF);
+      if(!raw.startsWith('%PDF-'))throw Error('Resposta não contém um PDF válido.');
+      const url=URL.createObjectURL(new Blob([Uint8Array.from(raw,c=>c.charCodeAt(0))],{type:'application/pdf'}));
+      const a=document.createElement('a');a.href=url;a.download='ConsultaConsolidada_'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }catch(e){setError('Não foi possível baixar a certidão TCU. '+(e instanceof Error?e.message:'')+' Utilize o portal oficial.');}
+    finally{setTcuLoading(false);}
+  }
   const [processo,setProcesso]=useState('');
   const [cpfs,setCpfs]=useState<string[]>(['']);
   const [conferidos,setConferidos]=useState<Record<string,boolean>>({});
@@ -278,7 +295,7 @@ export default function Regularidade() {
             <label className="block text-sm">CPFs para partes relacionadas (somente nesta sessão)</label>
             {cpfs.map((cpf,i)=><div key={i} className="flex gap-2"><input aria-label={'CPF '+(i+1)} className="flex-1 rounded border p-2" value={cpf} onChange={e=>{setCpfs(old=>old.map((v,j)=>j===i?e.target.value.replace(/\D/g,'').slice(0,11):v));setConferidos({});}}/><button className="rounded border px-3" onClick={()=>void copiarCampo(cpf)}>Copiar</button><button className="rounded border px-3" onClick={()=>{setCpfs(old=>old.filter((_,j)=>i!==j));setConferidos({});}}>Remover</button></div>)}
             <button className="rounded border px-3 py-2" onClick={()=>setCpfs(old=>[...old,''])}>Adicionar CPF</button>
-            <a className="block text-blue-700 underline" href={'https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/'+onlyNumbers(searchedCnpj)+'?seEmitirPDF=true'} target="_blank" rel="noopener noreferrer">Consultar TCU pela API oficial (resposta original)</a>
+            <button disabled={tcuLoading} className="rounded-xl bg-blue-600 px-4 py-3 text-white disabled:opacity-50" onClick={baixarTCU}>{tcuLoading?'Consultando TCU...':'Emitir certidão TCU (PDF)'}</button>
             <a className="block text-blue-700 underline" href="https://certidoes-apf.apps.tcu.gov.br/" target="_blank" rel="noopener noreferrer">Abrir portal TCU</a>
             <h3 className="font-semibold">Documentos conferidos: {documentos.filter(d=>conferidos[d]).length}/{documentos.length}</h3>
             {documentos.map(d=><label key={d} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!conferidos[d]} onChange={e=>setConferidos(old=>({...old,[d]:e.target.checked}))}/>{d}</label>)}

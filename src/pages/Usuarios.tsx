@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   Loader2,
   Mail,
+  Eye,
+  EyeOff,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -52,6 +54,8 @@ export default function Usuarios() {
 
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
 
   const [novoPerfil, setNovoPerfil] =
     useState<PerfilUsuario>('usuario');
@@ -101,6 +105,8 @@ export default function Usuarios() {
   function abrirModal() {
     setNome('');
     setEmail('');
+    setSenha('');
+    setMostrarSenha(false);
     setNovoPerfil('usuario');
     setError('');
     setSuccess('');
@@ -113,6 +119,8 @@ export default function Usuarios() {
     }
 
     setModalOpen(false);
+    setSenha('');
+    setMostrarSenha(false);
   }
 
   async function criarUsuario(
@@ -148,6 +156,11 @@ export default function Usuarios() {
       return;
     }
 
+    if (senha.length < 6) {
+      setError('Informe uma senha com pelo menos 6 caracteres.');
+      return;
+    }
+
     setCriando(true);
 
     try {
@@ -177,6 +190,7 @@ export default function Usuarios() {
             nome: nomeLimpo,
             email: emailLimpo,
             perfil: novoPerfil,
+            senha,
           }),
         },
       );
@@ -196,10 +210,12 @@ export default function Usuarios() {
 
       setNome('');
       setEmail('');
+      setSenha('');
+      setMostrarSenha(false);
       setNovoPerfil('usuario');
 
       setSuccess(
-        'Usuário criado. O convite de acesso foi enviado para o e-mail informado.',
+        'Usuário criado e ativo. Já pode entrar com o e-mail e a senha definidos.',
       );
 
       await carregarUsuarios();
@@ -450,7 +466,7 @@ export default function Usuarios() {
       </div>
 
       {/* Mensagens */}
-      {error && (
+      {error && !modalOpen && (
         <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           <AlertCircle
             size={18}
@@ -712,7 +728,7 @@ export default function Usuarios() {
       {/* Modal novo usuário */}
       {modalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5">
               <div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
@@ -747,6 +763,7 @@ export default function Usuarios() {
               onSubmit={criarUsuario}
             >
               <div className="space-y-5 p-6">
+                {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
                 <div>
                   <label
                     htmlFor="nome"
@@ -809,6 +826,14 @@ export default function Usuarios() {
                 </div>
 
                 <div>
+                  <label htmlFor="senha" className="mb-2 block text-sm font-semibold text-slate-700">Senha inicial</label>
+                  <div className="relative">
+                    <input id="senha" type={mostrarSenha ? 'text' : 'password'} value={senha} onChange={event => setSenha(event.target.value)} required minLength={6} autoComplete="new-password" disabled={criando} placeholder="Mínimo de 6 caracteres" className="h-11 w-full rounded-xl border border-slate-200 px-4 pr-12 text-sm outline-none focus:border-blue-500" />
+                    <button type="button" disabled={criando} onClick={() => setMostrarSenha(v => !v)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500">{mostrarSenha ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
+                  </div>
+                </div>
+
+                <div>
                   <label
                     htmlFor="perfil"
                     className="mb-2 block text-sm font-semibold text-slate-700"
@@ -853,11 +878,7 @@ export default function Usuarios() {
                     />
 
                     <p className="text-xs leading-5 text-blue-800">
-                      O usuário receberá
-                      um convite no
-                      endereço informado
-                      para configurar o
-                      acesso ao SGOF.
+                      O usuário poderá acessar imediatamente com o e-mail e a senha definidos. Nenhum convite será necessário.
                     </p>
                   </div>
                 </div>

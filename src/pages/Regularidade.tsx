@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Building2,
@@ -106,6 +106,8 @@ const consultations = [
 
 export default function Regularidade() {
   const [cnpj, setCnpj] = useState('');
+  const [empresa, setEmpresa] = useState<{ cnpj: string; razao: string; fantasia: string } | null>(null);
+  const [empresaStatus, setEmpresaStatus] = useState('');
   const [searchedCnpj, setSearchedCnpj] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -135,6 +137,30 @@ export default function Regularidade() {
   const copiarCampo=async(v:string)=>{try{await navigator.clipboard.writeText(v);}catch{setError('Não foi possível copiar.');}};
 
   const valid = useMemo(() => isValidCNPJ(cnpj), [cnpj]);
+
+  useEffect(() => {
+    setEmpresa(null);
+    setEmpresaStatus('');
+    if (!valid) return;
+    const id = onlyNumbers(cnpj);
+    const controller = new AbortController();
+    setSearchedCnpj(formatCNPJ(id));
+    setEmpresaStatus('Consultando cadastro...');
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + id, { signal: controller.signal });
+        if (!response.ok) throw new Error('Consulta indisponível');
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (typeof data.razao_social !== 'string' || !data.razao_social.trim()) throw new Error('Nome não encontrado');
+        setEmpresa({ cnpj: id, razao: data.razao_social, fantasia: typeof data.nome_fantasia === 'string' ? data.nome_fantasia : '' });
+        setEmpresaStatus('');
+      } catch {
+        if (!controller.signal.aborted) setEmpresaStatus('Nome não localizado. Confira o CNPJ no cadastro oficial.');
+      }
+    }, 400);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [cnpj, valid]);
 
   function handleSearch() {
     if (!valid) {
@@ -246,8 +272,7 @@ export default function Regularidade() {
         )}
       </section>
 
-      {searchedCnpj && (
-        <>
+      <>
           <section className="rounded-2xl border border-blue-100 bg-blue-50/60 p-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
@@ -262,14 +287,22 @@ export default function Regularidade() {
                   </p>
 
                   <p className="font-semibold text-slate-900">
-                    {searchedCnpj}
+                    {searchedCnpj || 'Informe um CNPJ válido'}
                   </p>
+                  {empresa && empresa.cnpj === onlyNumbers(cnpj) && (
+                    <div className="mt-1">
+                      <p className="font-bold text-slate-900">{empresa.razao}</p>
+                      {empresa.fantasia && empresa.fantasia !== empresa.razao && <p className="text-sm text-slate-600">{empresa.fantasia}</p>}
+                    </div>
+                  )}
+                  {valid && empresaStatus && <p className="text-sm text-slate-600" role="status">{empresaStatus}</p>}
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={handleCopyCnpj}
+                disabled={!searchedCnpj}
                 className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
                   copied
                     ? 'border-green-200 bg-green-50 text-green-700'
@@ -298,7 +331,7 @@ export default function Regularidade() {
             <label className="block text-sm">CPFs para partes relacionadas (somente nesta sessão)</label>
             {cpfs.map((cpf,i)=><div key={i} className="flex gap-2"><input aria-label={'CPF '+(i+1)} className="flex-1 rounded border p-2" value={cpf} onChange={e=>{setCpfs(old=>old.map((v,j)=>j===i?e.target.value.replace(/\D/g,'').slice(0,11):v));setConferidos({});}}/><button className="rounded border px-3" onClick={()=>void copiarCampo(cpf)}>Copiar</button><button className="rounded border px-3" onClick={()=>{setCpfs(old=>old.filter((_,j)=>i!==j));setConferidos({});}}>Remover</button></div>)}
             <button className="rounded border px-3 py-2" onClick={()=>setCpfs(old=>[...old,''])}>Adicionar CPF</button>
-            <button disabled={tcuLoading} className="rounded-xl bg-blue-600 px-4 py-3 text-white disabled:opacity-50" onClick={baixarTCU}>{tcuLoading?'Consultando TCU...':'Emitir certidão TCU (PDF)'}</button>
+            <button disabled={tcuLoading || !searchedCnpj} className="rounded-xl bg-blue-600 px-4 py-3 text-white disabled:opacity-50" onClick={baixarTCU}>{tcuLoading?'Consultando TCU...':'Emitir certidão TCU (PDF)'}</button>
             <a className="block text-blue-700 underline" href="https://certidoes-apf.apps.tcu.gov.br/" target="_blank" rel="noopener noreferrer">Abrir portal TCU</a>
             <h3 className="font-semibold">Documentos conferidos: {documentos.filter(d=>conferidos[d]).length}/{documentos.length}</h3>
             {documentos.map(d=><label key={d} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!conferidos[d]} onChange={e=>setConferidos(old=>({...old,[d]:e.target.checked}))}/>{d}</label>)}
@@ -381,7 +414,6 @@ export default function Regularidade() {
             </div>
           </section>
         </>
-      )}
     </div>
   );
 }

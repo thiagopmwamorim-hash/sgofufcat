@@ -148,7 +148,7 @@ export default function Regularidade() {
     setEmpresaStatus('Consultando cadastro...');
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + id, { signal: controller.signal });
+        const response = await fetch('/api/cnpj?cnpj=' + id, { signal: controller.signal });
         if (!response.ok) throw new Error('Consulta indisponível');
         const data = await response.json();
         if (controller.signal.aborted) return;
@@ -156,7 +156,7 @@ export default function Regularidade() {
         setEmpresa({ cnpj: id, razao: data.razao_social, fantasia: typeof data.nome_fantasia === 'string' ? data.nome_fantasia : '' });
         setEmpresaStatus('');
       } catch {
-        if (!controller.signal.aborted) setEmpresaStatus('Nome não localizado. Confira o CNPJ no cadastro oficial.');
+        if (!controller.signal.aborted) setEmpresaStatus('Consulta cadastral indisponível no momento. Confira o CNPJ no cadastro oficial.');
       }
     }, 400);
     return () => { window.clearTimeout(timer); controller.abort(); };
